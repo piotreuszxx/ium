@@ -42,8 +42,15 @@ def build_pipeline() -> Pipeline:
 
 
 def train() -> Path:
+    print("Etap: wczytanie danych", flush=True)
     df = load_data(DATA_PATH)
+    print(f"Wczytano {len(df)} wierszy z {DATA_PATH}", flush=True)
     X_train, _X_test, y_train, _y_test = split_data(df, TEST_SIZE, RANDOM_SEED)
+    print(
+        f"Podzial: train={len(X_train)}, test_size={TEST_SIZE}, seed={RANDOM_SEED}",
+        flush=True,
+    )
+    print(f"Etap: trening ({MODEL_TYPE})", flush=True)
     model = build_pipeline()
     model.fit(X_train, y_train)
 

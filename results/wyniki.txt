@@ -1,0 +1,17 @@
+model_type=logistic_regression
+model_path=models/model.joblib
+data_path=data/iris.csv
+test_size=0.2
+random_seed=42
+
+accuracy_score: 0.9333
+
+precision    recall  f1-score   support
+
+           0       1.00      1.00      1.00        10
+           1       0.90      0.90      0.90        10
+           2       0.90      0.90      0.90        10
+
+    accuracy                           0.93        30
+   macro avg       0.93      0.93      0.93        30
+weighted avg       0.93      0.93      0.93        30

@@ -1,10 +1,13 @@
-.venv/
+# Poza kontekstem budowania: dane i modele wchodzą wolumenem, a .venv
+# ma ponad 1 GB i nie jest potrzebny w obrazie (zadanie 5).
 __pycache__/
-.pytest_cache/
-.git/
-*.pdf
+.git
 data/
 models/
+results/
+.venv
+.pytest_cache/
 notebooks/
-.env
 dane/
+*.pdf
+.env

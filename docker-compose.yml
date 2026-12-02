@@ -1,9 +1,26 @@
 services:
-  app:
+  train:
     build: .
-    environment:
-      - GREETING=Witaj z compose
-    ports:
-      - "8000:8000"
+    # Osobna konfiguracja treningu, nie jeden wspólny .env jak w lab. 3.
+    env_file: .env.train
+    # Limit, żeby trening nie zajął całej pamięci hosta (zadanie 4).
+    mem_limit: 512m
+    cpus: 1.0
     volumes:
-      - ./dane:/data
+      # Model zostaje na hoście po zakończeniu kontenera.
+      - ./models:/app/models
+      # Dane tylko do odczytu.
+      - ./data:/app/data:ro
+      # Wspólny katalog z metrykami, czytany przez usługę results.
+      - ./results:/app/results
+    # Nadpisuje CMD z Dockerfile (sam train.py) o ewaluację i serwer statusu.
+    command: ["sh", "src/run_train.sh"]
+
+  results:
+    build: ./results_server
+    depends_on:
+      - train
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./results:/results:ro

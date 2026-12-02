@@ -20,6 +20,7 @@ RESULTS_PATH = os.getenv("RESULTS_PATH", "wyniki.txt")
 
 
 def evaluate() -> Path:
+    print("Etap: ewaluacja", flush=True)
     model_path = resolve_path(MODEL_PATH)
     if not model_path.is_file():
         raise FileNotFoundError(
@@ -35,6 +36,7 @@ def evaluate() -> Path:
     y_pred = model.predict(X_test)
     acc = accuracy_score(y_test, y_pred)
     report = classification_report(y_test, y_pred)
+    print(f"accuracy_score: {acc:.4f}", flush=True)
 
     lines = [
         f"model_type={MODEL_TYPE}",
