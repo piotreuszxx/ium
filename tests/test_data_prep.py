@@ -21,8 +21,7 @@ def test_split_sizes():
     _X_train, X_test, _y_train, y_test = split_data(
         df, test_size=0.2, seed=42, target_column="target"
     )
-    # assert len(X_test) == pytest.approx(len(df) * 0.2, abs=1)
-    assert len(X_test) == 0
+    assert len(X_test) == pytest.approx(len(df) * 0.2, abs=1)
     assert len(y_test) == len(X_test)
 
 
