@@ -5,46 +5,18 @@ on:
     branches: [main]
   pull_request:
 
-permissions:
-  contents: read
-  packages: write
-
 jobs:
-  build-image:
-    name: Obraz z laboratorium 5
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Logowanie do GHCR
-        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
-
-      # Runner GitHuba nie widzi obrazu zbudowanego lokalnie na komputerze.
-      # Ten job buduje ten sam Dockerfile co lab 5 i publikuje go, żeby job
-      # test mógł wejść w ten obraz przez pole container.
-      - name: Budowa i publikacja obrazu
-        run: |
-          docker build -t ghcr.io/${{ github.repository }}:1.0 .
-          docker push ghcr.io/${{ github.repository }}:1.0
-
   test:
     name: Testy i trening
-    needs: build-image
     runs-on: ubuntu-latest
-    container:
-      image: ghcr.io/${{ github.repository }}:1.0
-      credentials:
-        username: ${{ github.actor }}
-        password: ${{ secrets.GITHUB_TOKEN }}
     steps:
-      # python:3.11-slim nie ma gita ani basha. Git jest potrzebny tylko do
-      # actions/checkout, bash do kolejnych kroków. Pytest i biblioteki ML
-      # są już w obrazie.
-      - name: Git i bash w obrazie
-        shell: sh
-        run: apt-get update && apt-get install -y --no-install-recommends git bash ca-certificates
+      - uses: actions/checkout@v5
 
-      - uses: actions/checkout@v4
+      # Pole container: ściąga obraz, zanim wykona się jakikolwiek krok.
+      # Tagu ium-trainer:1.0 nie ma w rejestrze: powstaje tutaj, z Dockerfile
+      # z lab 5. Testy i trening wchodzą w ten obraz przez docker run.
+      - name: Budowa obrazu ium-trainer:1.0
+        run: docker build -t ium-trainer:1.0 .
 
       - name: Cache zależności
         uses: actions/cache@v4
@@ -56,13 +28,13 @@ jobs:
       - name: Instalacja zależności do .venv
         if: steps.venv.outputs.cache-hit != 'true'
         run: |
-          python -m venv .venv --system-site-packages
-          .venv/bin/pip install -r requirements.txt
+          docker run --rm -v "${{ github.workspace }}:/work" -w /work ium-trainer:1.0 \
+            sh -c "python -m venv .venv --system-site-packages && .venv/bin/pip install -r requirements.txt"
 
-      # Testy są przed treningiem: pierwszy błąd kończy job (fail fast)
-      # i nie uruchamia już kosztownego treningu ani uploadu modelu.
       - name: Testy
-        run: .venv/bin/pytest
+        run: |
+          docker run --rm -v "${{ github.workspace }}:/work" -w /work ium-trainer:1.0 \
+            .venv/bin/pytest
 
       - name: Trening
         env:
@@ -77,10 +49,27 @@ jobs:
           MODEL_PATH: models/model.joblib
           RESULTS_PATH: results/wyniki.txt
         run: |
-          python -c "import os; key=os.environ.get('API_KEY',''); raise SystemExit('Brak sekretu API_KEY') if not key else print('API_KEY jest ustawiony, długość', len(key))"
-          python src/train.py
+          if [ -z "$API_KEY" ]; then
+            echo "Brak sekretu API_KEY"
+            exit 1
+          fi
+          echo "API_KEY jest ustawiony, dlugosc ${#API_KEY}"
+          docker run --rm \
+            -v "${{ github.workspace }}:/work" \
+            -w /work \
+            -e API_KEY \
+            -e DATA_PATH \
+            -e TEST_SIZE \
+            -e RANDOM_SEED \
+            -e TARGET_COLUMN \
+            -e MODEL_TYPE \
+            -e MAX_ITER \
+            -e C \
+            -e MODEL_PATH \
+            -e RESULTS_PATH \
+            ium-trainer:1.0 \
+            python src/train.py
 
-      # Lab 5 zapisuje model przez joblib, nie jako model.pkl.
       - name: Artefakt z modelem
         uses: actions/upload-artifact@v4
         with:
