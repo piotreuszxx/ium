@@ -10,7 +10,7 @@ jobs:
     name: Testy i trening
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       # Pole container: ściąga obraz, zanim wykona się jakikolwiek krok.
       # Tagu ium-trainer:1.0 nie ma w rejestrze: powstaje tutaj, z Dockerfile
@@ -19,7 +19,7 @@ jobs:
         run: docker build -t ium-trainer:1.0 .
 
       - name: Cache zależności
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         id: venv
         with:
           path: .venv
@@ -34,7 +34,7 @@ jobs:
       - name: Testy
         run: |
           docker run --rm -v "${{ github.workspace }}:/work" -w /work ium-trainer:1.0 \
-            pytest
+            pytest --disable-warnings
 
       - name: Trening
         env:
@@ -71,7 +71,7 @@ jobs:
             python src/train.py
 
       - name: Artefakt z modelem
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: model
           path: models/model.joblib
